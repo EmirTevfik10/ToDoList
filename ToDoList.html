@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Görev Listesi</title>
+
+    <style>
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background-color: #f4f4f4;
+        }
+
+        .container {
+            width: 400px;
+            margin: 40px auto;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 6px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        #istatistik {
+            display: block;
+            margin-bottom: 15px;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .ekle-alani {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 15px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 6px;
+        }
+
+        button {
+            padding: 6px 10px;
+            cursor: pointer;
+        }
+
+        .filtreler {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .filtreler button {
+            margin: 0 3px;
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        li {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        li span {
+            flex: 1;
+            margin-left: 8px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>Görev Listesi</h1>
+
+    <label id="istatistik">
+        Toplam: <span id="toplam">0</span> |
+        Aktif: <span id="aktif">0</span> |
+        Tamamlanan: <span id="tamamlanan">0</span>
+    </label>
+
+    <div class="ekle-alani">
+        <input type="text" id="gorev" name="gorev">
+        <button onclick="listeye_ekle()">Ekle</button>
+    </div>
+
+    <div class="filtreler">
+        <button onclick="filtreyi_degistir('tum')">Tümü</button>
+        <button onclick="filtreyi_degistir('aktif')">Aktif</button>
+        <button onclick="filtreyi_degistir('tamamlanan')">Tamamlanan</button>
+    </div>
+
+    <ul id="liste"></ul>
+</div>
+
+<script>
+    let gorevler = [];
+    let aktif_filtre = "tum";
+
+    const listeye_ekle = () => {
+        let deger = document.getElementById("gorev").value;
+        if (!deger) return;
+
+        for (let i = 0; i < gorevler.length; i++) {
+            if (gorevler[i].text.toLowerCase() === deger.toLowerCase()) {
+                alert("Bu görev zaten ekli.");
+                return;
+            }
+        }
+
+        gorevler.push({
+            text: deger,
+            tamamlandi: false
+        });
+
+        document.getElementById("gorev").value = "";
+
+        istatistik_guncelle();
+        listeyi_ekrana_yazdır();
+        kaydet();
+    }
+
+    const listeden_cikar = (a) => {
+        gorevler.splice(a, 1);
+        istatistik_guncelle();
+        listeyi_ekrana_yazdır();
+        kaydet();
+    }
+
+    const durum_degistir = (a) => {
+        gorevler[a].tamamlandi = !gorevler[a].tamamlandi;
+        istatistik_guncelle();
+        listeyi_ekrana_yazdır();
+        kaydet();
+    }
+
+    const istatistik_guncelle = () => {
+        let toplam = gorevler.length;
+        let aktif = 0;
+        let tamamlanan = 0;
+
+        for (let i = 0; i < gorevler.length; i++) {
+            if (gorevler[i].tamamlandi) {
+                tamamlanan++;
+            } else {
+                aktif++;
+            }
+        }
+
+        document.getElementById("toplam").innerHTML = toplam;
+        document.getElementById("aktif").innerHTML = aktif;
+        document.getElementById("tamamlanan").innerHTML = tamamlanan;
+    }
+
+    const filtreyi_degistir = (filtre) => {
+        aktif_filtre = filtre;
+        listeyi_ekrana_yazdır();
+    }
+
+    const listeyi_ekrana_yazdır = () => {
+        let html = "";
+
+        for (let i = 0; i < gorevler.length; i++) {
+            if (aktif_filtre === "aktif" && gorevler[i].tamamlandi) continue;
+            if (aktif_filtre === "tamamlanan" && !gorevler[i].tamamlandi) continue;
+
+            html += `
+                <li>
+                    <input type="checkbox"
+                        ${gorevler[i].tamamlandi ? "checked" : ""}
+                        onclick="durum_degistir(${i})">
+
+                    <span style="text-decoration: ${gorevler[i].tamamlandi ? "line-through" : "none"}">
+                        ${gorevler[i].text}
+                    </span>
+
+                    <button onclick="listeden_cikar(${i})">Sil</button>
+                </li>
+            `;
+        }
+
+        document.getElementById("liste").innerHTML = html;
+    }
+
+    const kaydet = () => {
+        localStorage.setItem("gorevler", JSON.stringify(gorevler));
+    }
+
+    const yukle = () => {
+        let data = localStorage.getItem("gorevler");
+        if (data) {
+            gorevler = JSON.parse(data);
+        }
+    }
+
+    const render = () => {
+        yukle();
+        listeyi_ekrana_yazdır();
+        istatistik_guncelle();
+    }
+
+    render();
+</script>
+</body>
+</html>
